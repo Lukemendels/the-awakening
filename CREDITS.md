@@ -12,6 +12,8 @@ Some artwork was generated with AI systems from Luke Mendelsohn's prompts; addit
 
 **Three.js 0.186.1** is third-party software, distributed under its own MIT license at `dist/immersive/vendor/THREE-LICENSE.txt`. It is not relicensed by this repository's first-party code or content notices.
 
+The archive papers use Marck Script and Crimson Text Italic under the SIL Open Font License. Both license notices are bundled with the fonts in `dist/immersive/season/fonts/`.
+
 ## Opening voice playtest
 
 The optional opening recording uses AI voices generated with [ElevenLabs](https://elevenlabs.io) (Amelia, Archer and Victor). It is provided for this noncommercial playtest only and is not licensed under the repository’s MIT code license or CC BY 4.0 content license. Further use requires appropriate rights and terms.

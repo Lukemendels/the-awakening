@@ -12,24 +12,41 @@ export function button(label,fn){const b=node('button',label);b.type='button';b.
 const evidenceArt=id=>new URL('../../assets/generated/season/evidence-'+id+'.webp',import.meta.url).href;
 function photoTrial(wall,state,act){
   const group=node('div','','instrument'),tool=node('div','','photo-tool');
-  tool.style.backgroundImage='url("'+evidenceArt(wall?4:5)+'")';
+  if(wall)tool.style.backgroundImage='url("'+evidenceArt(4)+'")';
   const cover=node('div','',wall?'veil':'beam'),range=node('input');range.type='range';range.min='0';range.max='100';
   range.value=wall&&state.flags.wall_revealed?'100':'0';
-  const label=wall?'Draw back the wall covering':'Tilt the crystal lamp across the grading ledger';
+  const label=wall?'Draw back the wall covering':'Draw the lamplight across the page';
   range.setAttribute('aria-label',label);
-  const ink=node('span','Contact trials · Old assay index','under-ink');
+  const ink=node('span','First table. Forked stones fit for service. See the assay index and receiving clerk’s trials.','under-ink');
   const copy=button('Copy the under-writing',()=>{if(!copy.disabled)act('oblique');});
   const paint=()=>{
     const v=Number(range.value);
     if(wall){tool.style.setProperty('--shift',-v+'%');return;}
     const contrast=Math.max(0,1-Math.abs(v-61)/29);
-    ink.style.opacity=String(contrast);tool.style.setProperty('--shade',String(.76-.56*contrast));
+    ink.style.opacity=String(contrast);tool.style.setProperty('--light-position',v+'%');
+    ink.setAttribute('aria-hidden',String(contrast<.73));
     copy.disabled=contrast<.73;
     range.setAttribute('aria-valuetext',v<35?'Direct glare':v>85?'Light misses the page':copy.disabled?'Traces of a second hand':'Old assay index legible');
   };
   range.oninput=paint;
   if(wall)range.onchange=()=>{if(!state.flags.wall_revealed&&+range.value>=78)act('expose');};
-  tool.append(cover);if(!wall)tool.append(ink);tool.append(range);
+  tool.append(cover);
+  if(!wall){
+    tool.classList.add('grading-leaf');
+    tool.append(node('span','Fourth table','grade-edition'),node('span','Fork in body. Condemn.','grade-entry'),ink);
+    let finger=null;
+    const move=e=>{
+      if(finger!==e.pointerId)return;
+      const r=tool.getBoundingClientRect();range.value=String(Math.round(100*(e.clientX-r.left)/r.width));paint();
+    };
+    tool.onpointerdown=e=>{
+      if(e.target===range||finger!==null||e.button!==0)return;
+      finger=e.pointerId;tool.setPointerCapture(finger);move(e);
+    };
+    tool.onpointermove=move;
+    tool.onpointerup=tool.onpointercancel=tool.onlostpointercapture=e=>{if(finger===e.pointerId)finger=null;};
+  }
+  tool.append(range);
   group.append(node('p',label),tool);if(!wall)group.append(copy);
   paint();return group;
 }

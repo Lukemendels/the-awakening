@@ -27,14 +27,37 @@ export class ShopView {
     this.ray=new T.Raycaster();
     this.target=new T.Vector3();this.projected=new T.Vector3();this.resolution='';
     this.reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    this.pins=Object.entries(layout.stations).map(([id,s])=>{
+    this.pins=Object.entries(layout.stations).filter(([,s])=>!s.virtual).map(([id,s])=>{
       const b=document.createElement('button');b.className='pin';b.textContent=s.mark;b.setAttribute('aria-label','Approach '+s.label);markers.append(b);
       b.onclick=()=>this.go(s.approach,id);return [b,s];
     });
+    let dragged=false;
+    if(layout.physicalTargets){
+      let drag=null;
+      canvas.onpointerdown=e=>{
+        if(e.button!==0||drag)return;
+        dragged=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:this.yaw,pitch:this.pitch};
+        canvas.setPointerCapture(e.pointerId);
+      };
+      canvas.onpointermove=e=>{
+        if(drag?.id!==e.pointerId)return;
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(!dragged&&Math.hypot(dx,dy)<6)return;
+        if(!dragged){this.pause();this.onMessage('');dragged=true;}
+        this.yaw=wrapAngle(drag.yaw-dx*.004);this.pitch=clamp(drag.pitch+dy*.004,-1,1);
+      };
+      canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
+    }
     canvas.onclick=e=>{
+      if(dragged){dragged=false;return;}
 
       const rect=canvas.getBoundingClientRect();
       this.ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},this.room.camera);
+      if(this.room.pickStation){
+        const id=this.room.pickStation(this.ray);
+        if(id)this.go(layout.stations[id].approach,id);
+        return;
+      }
       if(this.room.stationMeshes){
         const hits=this.ray.intersectObjects(this.room.stationMeshes,true);
         for(const hit of hits){
@@ -46,7 +69,7 @@ export class ShopView {
         return;
       }
       // Pin buttons and taps on the physical props select the same approach.
-      const hitProp=Object.entries(layout.stations).map(([id,s])=>{
+      const hitProp=Object.entries(layout.stations).filter(([,s])=>!s.virtual).map(([id,s])=>{
         const center=new T.Vector3(...s.point);center.y-=.23;
         const hit=this.ray.ray.intersectBox(new T.Box3().setFromCenterAndSize(center,new T.Vector3(1.25,1.05,.8)),new T.Vector3());
         return hit?{id,s,d:hit.distanceTo(this.ray.ray.origin)}:null;
@@ -73,6 +96,14 @@ export class ShopView {
   go(to,id,approach=null){
     const [x,,z]=this.layout.stations[id].point;
     const inReach=Math.hypot(this.pos[0]-x,this.pos[1]-z)<=1.3;
+    if(this.layout.physicalTargets&&!approach){
+      if(inReach){this.pause();this.onMessage('');this.onArrive(id);return;}
+      const routes=this.layout.stations[id].approaches.map(end=>pathTo(this.pos,end,this.layout.walkable)).filter(Boolean);
+      const length=route=>route.reduce((n,p,i)=>n+Math.hypot(p[0]-(route[i-1]??this.pos)[0],p[1]-(route[i-1]??this.pos)[1]),0);
+      const best=routes.sort((a,b)=>length(a)-length(b))[0];
+      if(!best){this.onMessage('The aisle is blocked.');return;}
+      this.input.reset();this.path=best;this.arrival=id;this.approach=null;this.onMessage('');return;
+    }
     const path=inReach&&!approach&&!this.layout.stations[id].walkThrough?[]:pathTo(this.pos,to,this.layout.walkable);
     if(!path){this.onMessage('Move clear of the furniture and try again.');return;}
     this.input.reset();this.path=path;this.arrival=id;this.approach=approach;
@@ -96,7 +127,16 @@ export class ShopView {
     this.frameId=requestAnimationFrame(this.frame);
     if(document.hidden || document.querySelector('dialog[open]')){this.last=time;return;}
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight;
-    const dt=Math.min(.08,(time-this.last)/1000);this.last=time;
+    const elapsed=(time-this.last)/1000;this.last=time;
+    const dt=Math.min(this.layout.physicalTargets ? .4 : .08,elapsed);
+    if(this.layout.physicalTargets){
+      this.slowFrames=elapsed>.065?(this.slowFrames??0)+1:0;
+      if(this.slowFrames>=5){
+        const renderer=this.room.renderer;
+        if(renderer.getPixelRatio()>.65)renderer.setPixelRatio(Math.max(.65,renderer.getPixelRatio()*.82));
+        this.slowFrames=0;
+      }
+    }
     const camera=this.room.camera,aspect=w/Math.max(1,h);
     if(this.resolution!==[w,h].join('/')){
       this.resolution=[w,h].join('/');this.room.renderer.setSize(w,h,false);
@@ -106,7 +146,10 @@ export class ShopView {
     }
     const [fromX,fromZ]=this.pos;
     const moving=Boolean(this.arrival);
-    if(!moving)this.walk(dt);
+    if(!moving){
+      const steps=Math.max(1,Math.ceil(dt/.08));
+      for(let i=0;i<steps;i++)this.walk(dt/steps);
+    }
     let remaining=this.reduce.matches?Infinity:dt*walkingSpeed;
     while(this.path.length && remaining>0){
       const [x,z]=this.path[0],dx=x-this.pos[0],dz=z-this.pos[1],d=Math.hypot(dx,dz);
@@ -145,7 +188,7 @@ export class ShopView {
     for(const [b,s] of this.pins){
       const p=this.projected.set(...s.point).project(camera);
       const px=(p.x+1)*w/2,py=(1-p.y)*h/2;
-      b.hidden=moving||Math.hypot(x-s.point[0],z-s.point[2])>(s.reach??(s.walkThrough?7:2.65))||p.z>1||p.z< -1||px<22||px>w-22||py<62||py>h-65;
+      b.hidden=!this.layout.physicalTargets&&(moving||Math.hypot(x-s.point[0],z-s.point[2])>(s.reach??(s.walkThrough?7:2.65))||p.z>1||p.z< -1||px<22||px>w-22||py<62||py>h-65);
       if(!b.hidden){b.style.left=px+'px';b.style.top=py+'px';}
     }
     this.room.update?.(time,this.reduce.matches);

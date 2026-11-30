@@ -86,3 +86,22 @@
 
 /* Keep faces and evidence inside the picture area on short browser viewports. */
 #shot-art[data-effect=""] .film-frame>img{object-fit:contain}
+
+/* The archive uses the objects themselves as pointer targets. Keyboard users
+   get the equivalent approach controls as a visible, stationary focus list. */
+#room.archive #markers .pin{position:fixed;left:1rem!important;top:4rem!important;transform:none;width:auto;height:auto;padding:.55rem .9rem;opacity:0;pointer-events:none}
+#room.archive #markers .pin:focus-visible{opacity:1;pointer-events:auto}
+#panel.archive-reading{width:min(33rem,94vw);margin:auto max(2vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) auto;border-color:#bba27b}
+#panel.archive-reading::backdrop{background:#17211c36}
+#panel.archive-reading .paper{background:#e4d6b8;color:#342c24;font-family:Georgia,serif}
+#panel.archive-reading h2,#panel.archive-reading .kicker,#panel.archive-reading .feedback{color:#493925}
+.archive-reading .entry{padding:0 .6rem .1rem;border-block:1px solid #a98f69;font-variant-numeric:tabular-nums}
+.archive-reading .entry dl{display:grid;grid-template-columns:1fr auto;max-width:19em;margin:.5rem 0}
+.archive-reading .entry dt,.archive-reading .entry dd{margin:0;padding:.28rem 0;border-top:1px solid #b7a787}
+.archive-reading .entry dd{text-align:right;font-weight:bold}
+.archive-reading .entry small{display:block;margin:.65rem 0}
+.archive-reading blockquote{margin:1rem 0;padding:.6rem .9rem;border-left:3px solid #a0855b}
+.archive-reading button[data-choice]{display:block;margin:.4rem 0;text-align:left}
+.archive-reading button[aria-current]{outline:2px solid #9b7348;outline-offset:1px}
+
+#room.archive canvas{touch-action:none}

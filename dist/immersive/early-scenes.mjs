@@ -31,11 +31,13 @@ export const earlyScenes={
   ],
   archive:[
     shot('season/archive','Western archive · First light','Follow the paper',
-      'The same guild seal marks Father’s disposal slip and the ledgers on the reading tables. A notice blames the price of quartz on a shortage. Kaelan opens his notebook. Where did all the rejected stone go?','Look through the public records')
+      'The same guild seal marks Father’s disposal slip and the ledgers on the reading tables. A notice blames the price of crystals on a shortage. Kaelan opens his notebook. Where did all the rejected stone go?','Look through the public records')
   ],
   key:[
+    shot('season/archive','At the reading table','Someone in the aisle',
+      'The keeper sees the seal on Father’s slip. She lays her hand over his signature. A reader behind Kaelan folds his paper and walks past. She waits until his steps have faded.','Hold out your hand','passing-reader'),
     shot('season/archive-key','Between the stacks · Archive keeper','A key beneath the ledger',
-      'The keeper covers Father’s slip with her hand as another reader passes. Brass touches Kaelan’s palm. “Shelf forty-seven. The old grades are still there. Bring me the key when you’re done.”','Return to the reading room','paper')
+      'She lifts one corner of the register. A small brass key slides into Kaelan’s palm. “Shelf forty-seven. The old grades are still there. Bring me the key when you’re done.”','Return to the reading room','brass-slide')
   ],
   mira:[
     shot('season/mira-quarter','Crystal merchants’ quarter','A stranger knows the figures',

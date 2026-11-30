@@ -28,13 +28,16 @@ function quartzPrism(){
 
 // Most of the joinery shares a handful of materials. Draw identical shapes
 // together so another shelf of books does not cost another shelf of draw calls.
-class Fixtures {
+export class Fixtures {
   constructor(scene){this.scene=scene;this.batches=new Map();this.boxShape=new T.BoxGeometry();this.stamp=new T.Object3D();}
   place(shape,mat,x,y,z,w=1,h=1,d=1,rx=0,ry=0,rz=0){
+    this.stamp.position.set(x,y,z);this.stamp.scale.set(w,h,d);this.stamp.rotation.set(rx,ry,rz);this.stamp.updateMatrix();
+    this.addMatrix(shape,mat,this.stamp.matrix);
+  }
+  addMatrix(shape,mat,matrix){
     const key=shape.uuid+mat.uuid;
     if(!this.batches.has(key))this.batches.set(key,{shape,mat,matrices:[]});
-    this.stamp.position.set(x,y,z);this.stamp.scale.set(w,h,d);this.stamp.rotation.set(rx,ry,rz);this.stamp.updateMatrix();
-    this.batches.get(key).matrices.push(this.stamp.matrix.clone());
+    this.batches.get(key).matrices.push(matrix.clone());
   }
   box(...args){this.place(this.boxShape,...args);}
   finish(){

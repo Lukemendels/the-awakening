@@ -194,12 +194,13 @@ export class ImmersiveAudio {
   scheduleEvent() {
     clearTimeout(this.eventTimer);
     if (!this.enabled || this.hidden || this.roomLevel<.2) return;
-    const atCanal=this.scene==='shop'||this.scene==='canal';
+    const atCanal=this.scene==='shop'||this.scene==='canal'||this.scene==='archive';
     this.eventTimer=setTimeout(()=>{
       this.eventTimer=null;
       if (!this.enabled || this.hidden || this.roomLevel<.2) return;
       let kind='wood';
-      if(atCanal)kind=this.scene==='shop'&&Math.random()<.15?'wood':'lap';
+      if(this.scene==='archive')kind=Math.random()<.80?'lap':'paper';
+      else if(atCanal)kind=this.scene==='shop'&&Math.random()<.15?'wood':'lap';
       else if(['barge','passage','chamber','ascent','memory','network','restoration'].includes(this.scene))kind='water';
       else if(['artisan','warehouse','summit','revelation','initiation'].includes(this.scene))kind='glass';
       else if(this.scene==='tower')kind='bell';

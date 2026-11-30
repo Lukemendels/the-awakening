@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {furnishRoom} from './furnishings.mjs';
+import {archiveLayout} from './archive.mjs';
 import {workshopLayout} from './workshop.mjs';
 import {figure} from './figures.mjs';
 import {disposeInterior} from '../room3d.mjs';
@@ -23,6 +24,7 @@ function shadowTexture(){
 }
 export function buildLayout(sc,ch,passageOpen=false){
   if(sc.episode===4)return workshopLayout(sc);
+  if(sc.episode===5)return archiveLayout(sc);
   const plan=floorPlan(sc,passageOpen);
   plan.Interior=class {
     dispose(){disposeInterior(this);}

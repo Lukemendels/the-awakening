@@ -9,7 +9,7 @@ export function sequence(ep,ch,meaning){
       {speaker:'Father',title:'The next door down',line:'The boots move on. A fist strikes the next door. Only then does Father lift the cloth. “They passed us. Keep my slip, Kaelan. The guild wrote that grade on it. Find out when.”',next:'Take Father’s slip to the archive',art:new URL('../../assets/generated/crystalshop-opening-v1.webp',import.meta.url).href}
     ];
     case 5:return [
-      {speaker:'Kaelan',title:'A change in the rules',line:'Kaelan copies two entries beside Father’s slip. Three times the price for approved quartz. Ten times the volume condemned. Under the ink he can make out the old grading rule beneath the new one.',next:'Return the keeper’s key',art:ch.plate,cue:'paper'},
+      {speaker:'Kaelan',title:'A change in the rules',line:'Kaelan copies two entries beside Father’s slip. Three times the price for approved crystals. Ten times the volume condemned. Under the ink is Father’s fork. The earliest grade calls it useful. Four editions later, that same fork condemns a crystal. Each change carries the seal of Thalor’s house.',next:'Return the keeper’s key',art:ch.plate,cue:'paper'},
       {speaker:'Archive keeper',title:'Where the rejected stones went',line:'The keeper pockets the key. “I can show you what they wrote. If you want to know what they threw away, go where they mount the stones.” She opens the side door onto the merchants’ quarter.',next:'Step into the merchants’ quarter',art:art('archive-key')}
     ];
     case 6:return [

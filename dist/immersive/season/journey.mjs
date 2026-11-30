@@ -21,6 +21,12 @@ export function story(p){
   if(p.episode<=17)return p.story1417;if(p.episode<=20)return p.story1820;
   return p.story2124;
 }
+export function afterWorkshop(){
+  let p=afterCanal();p.phase='room';
+  for(const [id,choice] of [['canal_light','observe'],['old_wall','expose'],['research','conceal']])
+    p=arcAction(p,{type:'interact',id,choice}).arc;
+  return advanceArc(beginOutro(p));
+}
 // Direct Episode 4 playtests have their own save and never replace season progress.
 export function afterCanal(){
   let p=freshArc();p.phase='room';

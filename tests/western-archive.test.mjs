@@ -61,3 +61,24 @@ test('the ordinary episode accepts proofs in either order and carries the findin
     assert.ok(block.solved(p));assert.ok(block.valid(p));assert.equal(block.advance(block.outro(p)).episode,6);
   }
 });
+
+import * as T from '../dist/immersive/vendor/three.module.js';
+import {archiveKeeper} from '../dist/immersive/season/keeper-model.mjs';
+test('the archive keeper has one fixed textured surface, pickable all the way around',()=>{
+  const maps=[];
+  const keeper=archiveKeeper(name=>{maps.push(name);return new T.Texture();});
+  assert.deepEqual(maps,['season/keeper-costume']);
+  assert.equal(keeper.isMesh,true);assert.equal(keeper.userData.station,'keeper');
+  keeper.geometry.computeBoundingBox();
+  const size=keeper.geometry.boundingBox.getSize(new T.Vector3());
+  assert.ok(size.z>.30&&size.x>.35&&size.y>1.60);
+  const ray=new T.Raycaster(),center=new T.Vector3(0,1.52,0);
+  for(let degree=0;degree<360;degree+=2){
+    const theta=degree*Math.PI/180;
+    const from=center.clone().add(new T.Vector3(Math.sin(theta),0,Math.cos(theta)));
+    ray.set(from,center.clone().sub(from).normalize());
+    const hit=ray.intersectObject(keeper)[0];
+    assert.ok(hit&&hit.distance<1,degree+'°');
+    assert.ok(hit.uv.x>=0&&hit.uv.x<=1&&hit.uv.y>=0&&hit.uv.y<=1);
+  }
+});

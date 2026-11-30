@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {RoomRenderer} from '../room3d.mjs';
 import {Fixtures} from '../shop/interior.mjs';
-import {archiveKeeper} from './keeper.mjs';
+import {archiveKeeper} from './keeper-model.mjs';
 import {archivePlan,table,clerk,cabinet,shelves} from './archive-plan.mjs';
 const art=new URL('../../assets/generated/',import.meta.url);
 
@@ -114,7 +114,7 @@ class ArchiveInterior extends RoomRenderer{
     box(desk,dark,0,.24,0,2.69,.09,.09);
     box(desk,mat(0x38423c),0,.899,0,2.58,.005,.95);
     for(const z of [-.44,.44])box(desk,brass,0,.904,z,2.52,.002,.005);
-    this.keeper=archiveKeeper(load);this.keeper.position.set(clerk.x,0,clerk.z);scene.add(this.keeper);
+    const keeper=archiveKeeper(load);keeper.position.set(clerk.x,0,clerk.z);scene.add(keeper);
     // The delivery receipt book is where boatmen leave it, beneath the quay window.
     const quay=group(scene,8.75,0,4,'volume');quay.rotation.y=-Math.PI/2;
     box(quay,wood,0,1.00,0,1.31,.075,.49);
@@ -171,7 +171,6 @@ class ArchiveInterior extends RoomRenderer{
     }
   }
   update(time){
-    this.keeper.userData.orient(this.camera.position.x,this.camera.position.z);
     const elapsed=Math.min(.1,(time-(this.lastFrame??time))/1000);this.lastFrame=time;
     if(this.shutterTarget!==undefined)this.shutter.position.x=T.MathUtils.damp(this.shutter.position.x,this.shutterTarget,8,elapsed);
   }

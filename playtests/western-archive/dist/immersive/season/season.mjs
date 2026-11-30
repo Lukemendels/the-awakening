@@ -35,7 +35,19 @@ async function enable(){if(await audio.enable()){soundUI();return true;}say('Sou
 function rememberPose(){if(view?.pos&&visit)visit.pose=view.pose();}
 function screen(id){for(const name of ['arrival','room','sequence'])$(name).hidden=name!==id;}
 function closePanel(){visual?.cancelInteraction?.();visual=null;active=null;if($('panel').open)$('panel').close();}
-function paper(title,label){$('panel').classList.remove('station','archive-reading','audit-reader');view?.pause();$('guide').textContent='';$('heading').textContent=title;$('byline').textContent=label;$('content').replaceChildren();if(!$('panel').open)$('panel').showModal();return $('content');}
+function paper(title,label){$('panel').classList.remove('station','archive-folio','lamp-folio');$('close').textContent='Close';view?.pause();$('guide').textContent='';$('heading').textContent=title;$('byline').textContent=label;$('content').replaceChildren();if(!$('panel').open)$('panel').showModal();return $('content');}
+function archivePaper(title){
+  const c=paper(title,'Western archive');
+  const panel=$('panel');panel.classList.add('archive-folio');$('close').textContent='Set down';
+  const station=layout?.stations[active];
+  if(view&&station){
+    const point=view.projected.set(...station.point).project(view.room.camera);
+    const clamp=n=>Math.max(0,Math.min(100,n));
+    panel.style.setProperty('--pickup-x',clamp((point.x+1)*50)+'%');
+    panel.style.setProperty('--pickup-y',clamp((1-point.y)*50)+'%');
+  }
+  return c;
+}
 function paragraphs(clips){return clips.map(c=>typeof c==='string'?c:(c.speaker?c.speaker+' · ':'')+c.text);}
 function transcript(parent,title,clips){if(!clips?.length)return;const d=node('details');d.append(node('summary',title),...paragraphs(clips).map(t=>node('p',t)));parent.append(d);}
 function findings(parent,through){
@@ -108,11 +120,11 @@ function openStation(id,feedback=''){
     if(['price','volume','comparison'].includes(id)){
       const resume=visit.auditStation===id;
       visit.auditStation=id;visit.bookOpen=true;updateProps();
-      if(!resume)visit.auditPage=id==='volume'?'quay':'guild';
+      if(!resume)visit.auditPage=({volume:'quay',comparison:'slip',price:'guild'})[id];
       persist();
-      const c=paper('Father’s inquiry','Western archive · Reading table');
-      $('panel').classList.add('archive-reading','audit-reader');
-      showAudit(c,visit,flags,persist,pins=>dispatch({type:'file-proof',pins}),visit.auditPage,feedback);return;
+      const c=archivePaper('Reading the archive papers');
+      const rustle=()=>audio.cue('paper',layout.stations[id].point[0],layout.stations[id].point[2]);
+      showAudit(c,visit,flags,persist,pins=>dispatch({type:'file-proof',pins}),visit.auditPage,feedback,rustle);return;
     }
     if(id==='lamp'&&flags.crystal_ink){
       visit.auditStation='comparison';visit.auditPage='index';openStation('comparison');return;
@@ -125,6 +137,14 @@ function openStation(id,feedback=''){
       if(atCabinet)audio.cue('brass-slide',layout.stations[id].point[0],layout.stations[id].point[2]);
       say(atCabinet?(flags.stacks?'A route ledger from shelf 47. Kaelan lays it beside the crystal lamp.':'Locked. Shelf forty-seven. The keeper looks up from the reading table.'):
         id==='keeper'?'“Shelf forty-seven,” the keeper whispers.':'The crystal lamp lights an empty patch of table.');return;
+    }
+    if(id==='lamp'){
+      const c=archivePaper('The hidden grading ledger');$('panel').classList.add('lamp-folio');
+      const plate=node('div','','lamp-plate');
+      const leaf=node('article','','folio-leaf');
+      leaf.append(node('p','Western stacks · Shelf forty-seven','leaf-origin'),node('h3','The grading ledger','leaf-title'));
+      visual=instrument(sc,id,story(p),dispatch,visit.pulse);leaf.append(visual);
+      const pane=node('div','','leaf-scroll');pane.append(leaf);c.append(plate,pane);return;
     }
   }
   const c=paper(o.label,sc.place);c.append(node('p',o.description));
@@ -238,7 +258,10 @@ function enter(passageOpen=false){
   screen('room');$('mode').textContent=sc.place;$('world').setAttribute('aria-label','First-person view of '+sc.place);
   layout=buildLayout(sc,ch,passageOpen);
   $('room').classList.toggle('archive',p.episode===5);
-  const arrive=passageOpen?nextEpisode:openStation;
+  const arrive=passageOpen?nextEpisode:id=>{
+    if(p.episode===5)visit.auditStation=null;
+    openStation(id);
+  };
   if(passageOpen){
     const [cx,,cz]=layout.stations.passage.point;
     layout.crossed=(x,z)=>x<=cx+.09&&Math.abs(z-cz)<.43;

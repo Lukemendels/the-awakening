@@ -11,3 +11,5 @@ If you share an adaptation, indicate what you changed and retain relevant notice
 Some artwork was generated with AI systems from Luke Mendelsohn's prompts; additional artwork was generated during game development. The content license applies only to copyright and similar rights the licensor actually holds and can grant. This notice does not assert that AI-only output necessarily creates copyright, or grant rights held by others.
 
 **Three.js 0.186.1** is third-party software, distributed under its own MIT license at `dist/immersive/vendor/THREE-LICENSE.txt`. It is not relicensed by this repository's first-party code or content notices.
+
+The archive papers use Marck Script and Crimson Text Italic under the SIL Open Font License. Both license notices are bundled with the fonts in `dist/immersive/season/fonts/`.

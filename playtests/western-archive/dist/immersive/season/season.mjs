@@ -10,12 +10,14 @@ import {currentBlock,advance,afterCanal,afterWorkshop,story} from './journey.mjs
 import {buildLayout} from './world.mjs';
 import {instrument,stationPhoto,node,button} from './evidence.mjs';
 
+import {showAudit} from './audit-reader.mjs';
+
 const $=id=>document.getElementById(id);
 const preview=new URLSearchParams(location.search).get('preview');
-const suffix=preview==='4'?'-season-playtest':preview==='archive'?'-western-archive-review':'';
+const suffix=preview==='4'?'-season-playtest':preview==='archive'?'-western-archive-review':preview==='audit'?'-archive-audit-playtest':'';
 const storage={getItem:k=>localStorage.getItem(k+suffix),setItem:(k,v)=>localStorage.setItem(k+suffix,v)};
 let save=loadSave(storage);
-if(suffix&&!save.arc){save={...freshSave(),shopSound:true,arc:preview==='archive'?afterWorkshop():afterCanal()};}
+if(suffix&&!save.arc){save={...freshSave(),shopSound:true,arc:preview==='4'?afterCanal():afterWorkshop()};}
 let block=currentBlock(save),p=save[block.key];
 const audio=new ImmersiveAudio();
 let sc,ch,visit,view,layout,visual,speech,guideTimer,active;
@@ -33,7 +35,7 @@ async function enable(){if(await audio.enable()){soundUI();return true;}say('Sou
 function rememberPose(){if(view?.pos&&visit)visit.pose=view.pose();}
 function screen(id){for(const name of ['arrival','room','sequence'])$(name).hidden=name!==id;}
 function closePanel(){visual?.cancelInteraction?.();visual=null;active=null;if($('panel').open)$('panel').close();}
-function paper(title,label){$('panel').classList.remove('station','archive-reading');view?.pause();$('guide').textContent='';$('heading').textContent=title;$('byline').textContent=label;$('content').replaceChildren();if(!$('panel').open)$('panel').showModal();return $('content');}
+function paper(title,label){$('panel').classList.remove('station','archive-reading','audit-reader');view?.pause();$('guide').textContent='';$('heading').textContent=title;$('byline').textContent=label;$('content').replaceChildren();if(!$('panel').open)$('panel').showModal();return $('content');}
 function paragraphs(clips){return clips.map(c=>typeof c==='string'?c:(c.speaker?c.speaker+' · ':'')+c.text);}
 function transcript(parent,title,clips){if(!clips?.length)return;const d=node('details');d.append(node('summary',title),...paragraphs(clips).map(t=>node('p',t)));parent.append(d);}
 function findings(parent,through){
@@ -61,7 +63,7 @@ function journal(){
 function updateProps(){
   const s=story(p);let visible={};
   if(p.episode===4)visible={wallSeen:s.flags.wall_revealed,wallLit:s.flags.canal_light};
-  if(p.episode===5)visible={book:s.flags.price||s.flags.volume,stacks:s.flags.stacks};
+  if(p.episode===5)visible={book:visit.bookOpen||s.flags.price||s.flags.volume,stacks:s.flags.stacks};
   if(p.episode===6)visible={mounting:p.mount==='isolated',channel:p.mount==='coupled'};
   if(p.episode===9)visible={'specimen-setup':s.apparatus==='bench','marked-wall':s.apparatus==='wall','water-channel':s.apparatus==='channel'};
   if(p.episode===12)visible={array:s.placement==='none',center:s.placement==='center',east:s.placement==='east',west:s.placement==='west'};
@@ -74,6 +76,7 @@ function dispatch(action){
   const id=active;const result=block.act(p,action);const next=result.arc??result.progress;
   if(!next||!block.valid(next))return;
   progress(next);
+  if(action.type==='file-proof'&&result.changed)visit.proof=result.message;
   if(p.episode===23&&action.type==='interact'){
     const model=story(p);
     if(id==='distribution'&&action.choice==='observe'&&model.distribution==='outer')visit.pulse=model.route;
@@ -90,34 +93,12 @@ function dispatch(action){
   }
   persist();
   const witness=[11,17,21].includes(p.episode);
-  if(action.type==='interact'&&block.solved(p)&&(!witness||id==='continue'&&action.choice==='continue')){reveal();return;}
-  const nextClue=p.episode===5&&id==='lamp'&&result.changed?' Kaelan still has to compare the public records with Father’s slip.':'';
-  openStation(id,(result.message??'')+nextClue);
-}
-function readRegister(id,o,feedback){
-  const flags=story(p).flags;
-  const c=paper(id==='comparison'?'Father’s hold slip':id==='volume'?'Disposal register':'Price register','Western archive · Reading table');
-  $('panel').classList.add('archive-reading');
-  const tab=node('nav','','actions');tab.setAttribute('aria-label','Leaves on the reading table');
-  for(const [page,title] of [['price','Prices'],['volume','Disposals'],['comparison','Father’s slip']]){
-    const b=button(title,()=>openStation(page));if(page===id)b.setAttribute('aria-current','page');tab.append(b);
+  if((action.type==='interact'||action.type==='file-proof')&&block.solved(p)&&(!witness||id==='continue'&&action.choice==='continue')){reveal();return;}
+  if(p.episode===5&&id==='lamp'&&result.changed){
+    visit.auditPage='index';visit.auditStation='comparison';
+    openStation('comparison','Two hidden leaves carry the old assay references.');return;
   }
-  c.append(tab);
-  if(id!=='comparison'){
-    const entry=node('div','','entry');
-    const price=id==='price';
-    const values=node('dl');
-    values.append(node('dt','Last spring'),node('dd','1'),node('dt','This spring'),node('dd',price?'3':'10'));
-    entry.append(node('p',price?'Approved crystal · Price per measure':'Disposal office · Weight of condemned shipments'),
-      values,node('small','Kaelan’s copy. Both figures use last spring’s value as one.'));
-    c.append(entry);return;
-  }
-  c.append(node('blockquote','Lot VII · One crate held from collection. Father’s signature is still legible beneath the guild seal.'));
-  if(!flags.price||!flags.volume){c.append(node('p','The guild blames the price on a shortage. Its price and disposal registers both cover the past year.'));return;}
-  c.append(node('p','What belongs beside Father’s signature in Kaelan’s notes?'));
-  for(const choice of o.choices){const b=button(choice.label,()=>dispatch({type:'interact',id,choice:choice.id}));b.dataset.choice=choice.id;c.append(b);}
-  if(feedback||flags.compared)c.append(node('p',feedback||'Kaelan has copied both entries into his notes.','feedback'));
-  if(flags.compared)c.append(node('p',flags.stacks?'The old grading ledger is beside the lamp.':flags.key?'The little brass key is stamped 47.':'Kaelan looks up. The keeper has been watching his pencil.'));
+  openStation(id,result.message);
 }
 function openStation(id,feedback=''){
   const o=sc.objects.find(o=>o.id===id);if(!o)return;
@@ -125,8 +106,16 @@ function openStation(id,feedback=''){
   if(p.episode===5){
     const flags=story(p).flags;
     if(['price','volume','comparison'].includes(id)){
-      if(id!=='comparison'&&!flags[id]){dispatch({type:'interact',id,choice:'read'});return;}
-      readRegister(id,o,feedback);return;
+      const resume=visit.auditStation===id;
+      visit.auditStation=id;visit.bookOpen=true;updateProps();
+      if(!resume)visit.auditPage=id==='volume'?'quay':'guild';
+      persist();
+      const c=paper('Father’s inquiry','Western archive · Reading table');
+      $('panel').classList.add('archive-reading','audit-reader');
+      showAudit(c,visit,flags,persist,pins=>dispatch({type:'file-proof',pins}),visit.auditPage,feedback);return;
+    }
+    if(id==='lamp'&&flags.crystal_ink){
+      visit.auditStation='comparison';visit.auditPage='index';openStation('comparison');return;
     }
     if(id==='western_stacks'||id==='keeper'||(id==='lamp'&&!flags.stacks)){
       const atCabinet=id==='western_stacks';
@@ -155,7 +144,7 @@ function openStation(id,feedback=''){
     }
     if(!visual||p.episode<=5){
       for(const choice of o.choices){
-        if((id==='old_wall'&&choice.id==='expose')||(id==='lamp'&&choice.id==='oblique'))continue;
+        if((id==='old_wall'&&choice.id==='expose')||(p.episode===5&&id==='lamp'))continue;
         const b=button(choice.label,()=>dispatch({type:'interact',id,choice:choice.id}));b.dataset.choice=choice.id;actions.append(b);
       }
     }
@@ -187,7 +176,7 @@ function reveal(){
   visit.active=null;rememberPose();closePanel();view?.stop();screen('sequence');
   const meaning=resultText(p.episode,story(p),visit.evidence);
   save.seasonFindings={...save.seasonFindings,[p.episode]:meaning};
-  const beats=sequence(p.episode,ch,meaning);
+  const beats=sequence(p.episode,ch,meaning,visit.proof);
   const index=Number.isInteger(visit.beat)&&visit.beat>=0&&visit.beat<beats.length?visit.beat:0;
   const beat=beats[index],last=index===beats.length-1;
   visit.beat=index;persist();stopBeat();audio.setRoomLevel(.13);

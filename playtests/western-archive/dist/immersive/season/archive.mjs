@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
 import {RoomRenderer} from '../room3d.mjs';
 import {Fixtures} from '../shop/interior.mjs';
-import {figure} from './figures.mjs';
+import {archiveKeeper} from './keeper.mjs';
 import {archivePlan,table,clerk,cabinet,shelves} from './archive-plan.mjs';
 const art=new URL('../../assets/generated/',import.meta.url);
 
@@ -67,10 +67,11 @@ class ArchiveInterior extends RoomRenderer{
     for(const z of [.04,7.96])box(scene,wood,4.5,.11,z,9,.22,.09);
     for(const x of [.04,8.96])box(scene,wood,x,.11,4,.09,.22,8);
     const spines=mat(0xffffff,load('season/archive-shelves'));
-    for(const s of shelves){
+    const bays=[spines,mat(0xffffff,load('season/shelf-books')),mat(0xffffff,load('season/shelf-packets'))];
+    for(const [i,s] of shelves.entries()){
       const g=group(scene,s.x,0,s.z);if(s.side)g.rotation.y=Math.PI/2;
       const w=s.side?s.d:s.w,d=s.side?s.w:s.d;
-      box(g,dark,0,1.38,0,w,2.76,d-.12);face(g,spines,0,1.44,d/2-.052,w-.09,2.42);
+      box(g,dark,0,1.38,0,w,2.76,d-.12);face(g,bays[[2,0,1,1,2,0][i]],0,1.44,d/2-.052,w-.09,2.42);
       for(const y of [.18,.83,1.44,2.05,2.69])box(g,wood,0,y,0,w,.07,d);
       for(const side of [-1,1])box(g,wood,side*(w/2-.035),1.43,0,.07,2.68,d);
       box(g,dark,0,2.78,0,w+.045,.13,d+.04);
@@ -113,17 +114,25 @@ class ArchiveInterior extends RoomRenderer{
     box(desk,dark,0,.24,0,2.69,.09,.09);
     box(desk,mat(0x38423c),0,.899,0,2.58,.005,.95);
     for(const z of [-.44,.44])box(desk,brass,0,.904,z,2.52,.002,.005);
-    const person=figure('archiveKeeper',load('season/archive-keeper'),0.3822);person.position.set(clerk.x,0,clerk.z);person.userData.station='keeper';scene.add(person);
+    this.keeper=archiveKeeper(load);this.keeper.position.set(clerk.x,0,clerk.z);scene.add(this.keeper);
+    // The delivery receipt book is where boatmen leave it, beneath the quay window.
+    const quay=group(scene,8.75,0,4,'volume');quay.rotation.y=-Math.PI/2;
+    box(quay,wood,0,1.00,0,1.31,.075,.49);
+    for(const x of [-.44,.44])box(quay,dark,x,.82,-.065,.09,.32,.19);
+    const written=mat(0xffffff,load('season/assay-leaf')),sealed=mat(0xffffff,load('season/sealed-slip'));
+    box(quay,leather,0,1.055,0,.69,.045,.39);
+    for(const x of [-.16,.16])face(quay,x<0?sealed:written,x,1.079,.01,.31,.37,true);
+    face(quay,label(['QUAY RECEIPTS'],'#3f342b','#f2dcb5'),0,.97,.249,.61,.11);
     const book=group(scene,4,.906,4.44,'price');
     box(book,leather,0,.014,0,.51,.028,.48);box(book,paper,0,.043,0,.48,.044,.46);
-    face(book,label(['GUILD REGISTER','Approved crystals','Price per measure'],'#e0c79c','#423223'),0,.067,0,.47,.45,true);
+    face(book,written,0,.067,0,.47,.45,true);
     this.cover=group(book,-.25,.072,0);
     box(this.cover,leather,.25,.01,0,.5,.020,.48);
     face(this.cover,label(['WESTERN ARCHIVE','Public register','Prices & disposals'],'#38433b','#deb978'),.25,.021,0,.48,.46,true);
-    const flyleaf=face(this.cover,label(['DISPOSAL REGISTER','Condemned volumes','Western district'],'#d8c49a','#503824'),.25,-.001,0,.48,.46);
+    const flyleaf=face(this.cover,written,.25,-.001,0,.48,.46);
     flyleaf.rotation.x=Math.PI/2;flyleaf.rotation.z=Math.PI;
     const slip=group(scene,4.69,.907,4.62,'comparison');slip.rotation.y=-.13;
-    face(slip,label(['HOLD  ·  LOT VII','One crate retained','Signed by Father'],'#e0cca5','#543e29'),0,.005,0,.47,.26,true);
+    face(slip,sealed,0,.005,0,.47,.26,true);
     const lamp=group(scene,5.65,.90,4.42,'lamp');
     cyl(lamp,brass,0,.024,0,.19,.22,.048);cyl(lamp,brass,0,.17,0,.035,.083,.26);
     cyl(lamp,brass,0,.31,0,.14,.07,.08);
@@ -138,7 +147,7 @@ class ArchiveInterior extends RoomRenderer{
     const light=new T.PointLight(0xffb45d,4,5);light.position.set(5.65,1.65,4.42);scene.add(light);
     this.hiddenLedger=group(scene,5.29,.907,4.51,'lamp');
     box(this.hiddenLedger,leather,0,.015,0,.45,.03,.43);
-    face(this.hiddenLedger,label(['SHELF 47','Revisions','Western channels'],'#c3ae87','#503f30'),0,.033,0,.42,.41,true);
+    face(this.hiddenLedger,written,0,.033,0,.42,.41,true);
     this.hiddenLedger.visible=false;
     // Keep selectable props separate while batching all stationary timber and stone.
     scene.updateMatrixWorld(true);
@@ -162,6 +171,7 @@ class ArchiveInterior extends RoomRenderer{
     }
   }
   update(time){
+    this.keeper.userData.orient(this.camera.position.x,this.camera.position.z);
     const elapsed=Math.min(.1,(time-(this.lastFrame??time))/1000);this.lastFrame=time;
     if(this.shutterTarget!==undefined)this.shutter.position.x=T.MathUtils.damp(this.shutter.position.x,this.shutterTarget,8,elapsed);
   }

@@ -10,7 +10,7 @@ test('archive preview enters the ordinary Episode 5 opening',()=>{
 });
 test('both ends of the table connect the entrance, keeper and locked cabinet',()=>{
   for(const b of [table,clerk,cabinet,...shelves])assert.equal(archiveWalkable(b.x,b.z),false);
-  for(const edge of [[.20,7.75],[8.79,4.12],[5.85,.20],[3.4,7.8]])assert.ok(archiveWalkable(...edge));
+  for(const edge of [[.20,7.75],[8.79,5.12],[5.85,.20],[3.4,7.8]])assert.ok(archiveWalkable(...edge));
   for(const end of [[2.5,4.35],[6.6,4.35]]){
     for(const [id,s] of Object.entries(plan.stations)){
       assert.ok(s.approaches.length,id);
@@ -28,4 +28,36 @@ test('trying the cabinet first grants no evidence and leaves the ordinary solve 
   assert.equal(tryAction('western_stacks','open').changed,false);
   for(const pair of [['keeper','speak'],['western_stacks','open'],['lamp','oblique'],['volume','read'],['price','read'],['comparison','manufactured']])assert.ok(tryAction(...pair).changed);
   assert.ok(block.solved(p));
+});
+
+import {checkProof,rows,sources} from '../dist/immersive/season/archive-audit.mjs';
+test('all 320 evidence chains yield one shipment, with two independent witnesses',()=>{
+  const entries=slot=>rows.filter(r=>sources.find(s=>s.id===r.source).slot===slot);
+  const proofs=[];let combinations=0;
+  for(const lot of entries('lot'))for(const link of entries('link'))for(const result of entries('test')){
+    const pins={lot:lot.id,link:link.id,test:result.id};combinations++;
+    if(checkProof(pins,true).ok)proofs.push(pins);
+    if(checkProof(pins,false).ok)assert.equal(link.source,'quay');
+  }
+  assert.equal(combinations,320);
+  assert.deepEqual(proofs,[{lot:'g31',link:'q49',test:'w45'},{lot:'g31',link:'a13',test:'t37'}]);
+});
+test('a convincing replacement, a lit lamp and mixed watches fail for different reasons',()=>{
+  for(const [lot,link,result,reason] of [
+    ['g56','q16','w34',/whose crystal/],['g14','q38','w12',/far end/],
+    ['g31','q49','w23',/another instrument or watch/],['g31','q27','w23',/seal and the tide/]
+  ])assert.match(checkProof({lot,link,test:result},true).message,reason);
+  assert.equal(checkProof({lot:'g31',link:'a13',test:'t37'},false).ok,false);
+  assert.equal(checkProof({lot:'g31',link:'g31',test:'g31'},true).ok,false);
+});
+test('the ordinary episode accepts proofs in either order and carries the finding to Mira',()=>{
+  for(const privateFirst of [false,true]){
+    let p={...arc,phase:'room'};
+    const act=action=>{const r=block.act(p,action);p=r.arc;return r;};
+    const lamp=()=>{for(const [id,choice] of [['keeper','speak'],['western_stacks','open'],['lamp','oblique']])act({type:'interact',id,choice});};
+    if(privateFirst)lamp();
+    assert.ok(act({type:'file-proof',pins:{lot:'g31',link:privateFirst?'a13':'q49',test:privateFirst?'t37':'w45'}}).changed);
+    if(!privateFirst){assert.ok(!block.solved(p));lamp();}
+    assert.ok(block.solved(p));assert.ok(block.valid(p));assert.equal(block.advance(block.outro(p)).episode,6);
+  }
 });

@@ -31,7 +31,7 @@ export const earlyScenes={
   ],
   archive:[
     shot('season/archive','Western archive · First light','Follow the paper',
-      'The same guild seal marks Father’s disposal slip and the ledgers on the reading tables. A notice blames the price of crystals on a shortage. Kaelan opens his notebook. Where did all the rejected stone go?','Look through the public records')
+      'The same guild seal marks Father’s disposal slip and the ledgers on the reading tables. A notice blames the price of crystals on a shortage. Kaelan opens his notebook. Father kept one crate. Can Kaelan prove that a stone the guild actually condemned still carried a message?','Look through the public records')
   ],
   key:[
     shot('season/archive','At the reading table','Someone in the aisle',

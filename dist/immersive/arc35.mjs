@@ -1,3 +1,4 @@
+import {checkProof} from './season/archive-audit.mjs';
 /**
  * Episodes 3–5 — authored investigation, independent of rendering and storage.
  * Source: Season 1 V4 `episodes.mjs`, episodes 3–5.
@@ -56,6 +57,11 @@ export function arc35Act(previous,action){
  if(!action||typeof action!=='object'||!sc)return {state:s,message:'',changed:false,complete:finish()};
  if(action.type==='hint'){const n=Math.min((s.hints[s.episode]||0)+1,3);changed=n!==(s.hints[s.episode]||0);s.hints[s.episode]=n;return {state:s,message:sc.hints[n-1],changed,complete:finish()};}
  if(action.type==='advance'){if(finish()){s.episode++;return {state:s,message:'',changed:true,complete:true};}return {state:s,message:'There is more to understand here before moving on.',changed:false,complete:false};}
+ if(s.episode===5&&action.type==='file-proof'){
+  const proof=checkProof(action.pins,!!f.crystal_ink);
+  if(proof.ok){add(s,'price');add(s,'volume');changed=add(s,'compared',proof.message);}
+  return {state:s,message:proof.message,changed,complete:finish()};
+ }
  if(action.type!=='interact'||!sc.objects.some(o=>o.id===action.id&&o.choices.some(c=>c.id===action.choice)))return {state:s,message:'',changed:false,complete:finish()};
  const {id,choice}=action;
  if(s.episode===3){

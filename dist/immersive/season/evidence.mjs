@@ -11,15 +11,27 @@ export function node(tag,copy='',cls=''){
 export function button(label,fn){const b=node('button',label);b.type='button';b.onclick=fn;return b;}
 const evidenceArt=id=>new URL('../../assets/generated/season/evidence-'+id+'.webp',import.meta.url).href;
 function photoTrial(wall,state,act){
-  const done=!!state.flags[wall?'wall_revealed':'crystal_ink'];
   const group=node('div','','instrument'),tool=node('div','','photo-tool');
   tool.style.backgroundImage='url("'+evidenceArt(wall?4:5)+'")';
-  const cover=node('div','',wall?'veil':'beam'),range=node('input');range.type='range';range.min='0';range.max='100';range.value=done?'100':'0';
-  const label=wall?'Draw back the wall covering':'Lower the lamp to graze the ledger';
+  const cover=node('div','',wall?'veil':'beam'),range=node('input');range.type='range';range.min='0';range.max='100';
+  range.value=wall&&state.flags.wall_revealed?'100':'0';
+  const label=wall?'Draw back the wall covering':'Tilt the crystal lamp across the grading ledger';
   range.setAttribute('aria-label',label);
-  const paint=()=>{tool.style.setProperty('--shift',-Number(range.value)+'%');tool.style.setProperty('--shade',String(1-Number(range.value)/100));};
-  range.oninput=paint;range.onchange=()=>{if(!done&&+range.value>=78)act(wall?'expose':'oblique');};
-  paint();tool.append(cover,range);group.append(node('p',label),tool);return group;
+  const ink=node('span','Contact trials · Old assay index','under-ink');
+  const copy=button('Copy the under-writing',()=>{if(!copy.disabled)act('oblique');});
+  const paint=()=>{
+    const v=Number(range.value);
+    if(wall){tool.style.setProperty('--shift',-v+'%');return;}
+    const contrast=Math.max(0,1-Math.abs(v-61)/29);
+    ink.style.opacity=String(contrast);tool.style.setProperty('--shade',String(.76-.56*contrast));
+    copy.disabled=contrast<.73;
+    range.setAttribute('aria-valuetext',v<35?'Direct glare':v>85?'Light misses the page':copy.disabled?'Traces of a second hand':'Old assay index legible');
+  };
+  range.oninput=paint;
+  if(wall)range.onchange=()=>{if(!state.flags.wall_revealed&&+range.value>=78)act('expose');};
+  tool.append(cover);if(!wall)tool.append(ink);tool.append(range);
+  group.append(node('p',label),tool);if(!wall)group.append(copy);
+  paint();return group;
 }
 export function instrument(sc,id,state,dispatch,previousPulse){
   const act=choice=>dispatch({type:'interact',id,choice});
